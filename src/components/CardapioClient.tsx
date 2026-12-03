@@ -8,7 +8,7 @@ type Filter = ProductCategory | "todos";
 
 export type CardapioFilter = { key: Filter; label: string; count: number };
 
-const filterIcons: Record<Filter, React.ReactNode> = {
+const filterIcons: Partial<Record<string, React.ReactNode>> = {
   todos: <PizzaIcon />,
   vegana: <SliceIcon />,
   "pizza-doce": <SliceIcon />,
@@ -67,7 +67,7 @@ export default function CardapioClient({
                   >
                     <span className="flex items-center gap-3">
                       <span className="text-forneria-black/70">
-                        {filterIcons[filter.key]}
+                        {filterIcons[filter.key] ?? <SliceIcon />}
                       </span>
                       <span className="font-medium text-forneria-black">
                         {filter.label}

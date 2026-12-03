@@ -1,7 +1,7 @@
 // Server-side data access — reads from Supabase (public/anon, governed by RLS).
 import { unstable_cache } from "next/cache";
 import { supabase } from "@/lib/supabase/client";
-import { FRANQUIA_URL, unitSlug, type Product, type Unit, type Post, type Brand, type Banner, type ProductCategory, type DeliveryLink } from "@/lib/data";
+import { FRANQUIA_URL, unitSlug, type Product, type Unit, type Post, type Brand, type Banner, type ProductCategory, type DeliveryLink, type Categoria, CATEGORIAS_PADRAO } from "@/lib/data";
 import { ingredientesDisponiveis } from "@/lib/ingredientes";
 import { ptDateToIso } from "@/lib/dates";
 
@@ -36,6 +36,20 @@ export async function getIngredientes(): Promise<string[]> {
     .order("nome");
   if (error || !data || data.length === 0) return ingredientesDisponiveis;
   return data.map((r) => r.nome);
+}
+
+/**
+ * Categorias de produto. Se a tabela ainda não existir (migração 0006 não
+ * rodada) ou vier vazia, cai nas categorias originais.
+ */
+export async function getCategorias(): Promise<Categoria[]> {
+  const { data, error } = await supabase
+    .from("categorias")
+    .select("slug, nome, ordem")
+    .order("ordem")
+    .order("nome");
+  if (error || !data || data.length === 0) return CATEGORIAS_PADRAO;
+  return data;
 }
 
 type NutricaoRow = {

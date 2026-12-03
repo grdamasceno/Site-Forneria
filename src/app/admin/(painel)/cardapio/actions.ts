@@ -98,6 +98,54 @@ export async function deleteNutricao(id: string) {
   refresh();
 }
 
+type Resultado = { ok: boolean; message: string };
+
+const SEM_TABELA = "Tabela de categorias não encontrada. Rode a migração 0006_categorias.sql no Supabase.";
+
+function erroCategoria(error: { code?: string; message: string }): Resultado {
+  // 42P01 / PGRST205 = tabela inexistente
+  if (error.code === "42P01" || error.code === "PGRST205") return { ok: false, message: SEM_TABELA };
+  if (error.code === "23505") return { ok: false, message: "Essa categoria já existe." };
+  if (error.code === "23503") return { ok: false, message: "Há produtos nessa categoria. Mova-os antes de excluir." };
+  return { ok: false, message: error.message };
+}
+
+export async function createCategoria(nome: string): Promise<Resultado> {
+  const clean = nome.trim();
+  const slug = slugify(clean);
+  if (!slug || slug === "todos") return { ok: false, message: "Informe um nome válido." };
+  const sb = await createServerSupabase();
+  const { data: ultima } = await sb
+    .from("categorias")
+    .select("ordem")
+    .order("ordem", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const { error } = await sb.from("categorias").insert({ nome: clean, slug, ordem: (ultima?.ordem ?? 0) + 1 });
+  if (error) return erroCategoria(error);
+  refresh();
+  return { ok: true, message: "Categoria criada." };
+}
+
+/** Muda só o nome exibido; o slug fica, para não quebrar vínculos. */
+export async function renameCategoria(slug: string, nome: string): Promise<Resultado> {
+  const clean = nome.trim();
+  if (!clean) return { ok: false, message: "Informe um nome." };
+  const sb = await createServerSupabase();
+  const { error } = await sb.from("categorias").update({ nome: clean }).eq("slug", slug);
+  if (error) return erroCategoria(error);
+  refresh();
+  return { ok: true, message: "Categoria renomeada." };
+}
+
+export async function deleteCategoria(slug: string): Promise<Resultado> {
+  const sb = await createServerSupabase();
+  const { error } = await sb.from("categorias").delete().eq("slug", slug);
+  if (error) return erroCategoria(error);
+  refresh();
+  return { ok: true, message: "Categoria excluída." };
+}
+
 /** Cria um ingrediente reutilizável (fica disponível para todos os produtos). */
 export async function createIngrediente(nome: string): Promise<{ ok: boolean; message: string }> {
   const clean = nome.trim().toLowerCase();

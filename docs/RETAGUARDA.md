@@ -96,6 +96,7 @@ Tela inicial, com três blocos:
 
 CRUD completo de produtos (`produtos` + `produto_nutricao`):
 
+- **Categorias** — botão "Categorias": criar, renomear e excluir (só categorias sem produtos). Requer a migração `0006_categorias.sql`.
 - **Criar produto** — informe nome + categoria; o sistema gera um `slug` único.
 - **Editar** — renomear, trocar categoria, editar ingredientes.
 - **Categorias:** `pizza-salgada`, `pizza-doce`, `vegana`, `fornerito`.

@@ -102,11 +102,18 @@ export const socialLinks: SocialLink[] = [
 
 // ---- Cardápio ----
 
-export type ProductCategory =
-  | "vegana"
-  | "pizza-doce"
-  | "pizza-salgada"
-  | "fornerito";
+/** Slug da categoria. As categorias são cadastradas pelo admin (tabela `categorias`). */
+export type ProductCategory = string;
+
+export type Categoria = { slug: string; nome: string; ordem: number };
+
+/** Categorias originais — usadas se a tabela `categorias` ainda não existir. */
+export const CATEGORIAS_PADRAO: Categoria[] = [
+  { slug: "vegana", nome: "Vegana", ordem: 1 },
+  { slug: "pizza-doce", nome: "Pizza Doce", ordem: 2 },
+  { slug: "pizza-salgada", nome: "Pizza Salgada", ordem: 3 },
+  { slug: "fornerito", nome: "Fornerito", ordem: 4 },
+];
 
 export type Nutrition = {
   /** Tamanho da pizza (ex.: "20 cm", "30 cm", "40 cm"). */

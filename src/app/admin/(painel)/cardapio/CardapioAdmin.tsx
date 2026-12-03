@@ -2,9 +2,12 @@
 
 import Image from "next/image";
 import { useMemo, useRef, useState, useTransition } from "react";
-import type { ProductCategory } from "@/lib/data";
+import type { Categoria, ProductCategory } from "@/lib/data";
 import { uploadToBucket, ext, compressImage, formatBytes } from "@/lib/upload-client";
 import {
+  createCategoria,
+  renameCategoria,
+  deleteCategoria,
   createProduto,
   createIngrediente,
   deleteProduto,
@@ -17,12 +20,10 @@ import {
   toggleField,
 } from "./actions";
 
-// Pasta no bucket `cardapio` por categoria.
-const CAT_DIR: Record<ProductCategory, string> = {
+// Pasta no bucket `cardapio` quando difere do slug da categoria.
+const CAT_DIR: Partial<Record<string, string>> = {
   "pizza-salgada": "salgada",
   "pizza-doce": "doce",
-  vegana: "vegana",
-  fornerito: "fornerito",
 };
 
 export type NutricaoRow = {
@@ -53,13 +54,6 @@ export type AdminProduct = {
   ingredientes: string | null;
   produto_nutricao: NutricaoRow[];
 };
-
-const CATEGORIAS: { value: ProductCategory; label: string }[] = [
-  { value: "vegana", label: "Vegana" },
-  { value: "pizza-doce", label: "Pizza Doce" },
-  { value: "pizza-salgada", label: "Pizza Salgada" },
-  { value: "fornerito", label: "Fornerito" },
-];
 
 function Toggle({ on, onClick }: { on: boolean; onClick: () => void }) {
   return (
@@ -135,7 +129,7 @@ function ImageCell({ product, campo, url }: { product: AdminProduct; campo: stri
     try {
       // Comprime no navegador (WebP, mantém transparência) antes de enviar.
       const otimizado = await compressImage(file);
-      const dir = CAT_DIR[product.categoria] ?? "outros";
+      const dir = CAT_DIR[product.categoria] ?? product.categoria;
       const path = `${dir}/${product.slug}-${campo}.${ext(otimizado)}`;
       const publicUrl = await uploadToBucket("cardapio", path, otimizado);
       await setImagemUrl(product.id, campo, `${publicUrl}?v=${Date.now()}`);
@@ -174,9 +168,11 @@ function ImageCell({ product, campo, url }: { product: AdminProduct; campo: stri
 export default function CardapioAdmin({
   products,
   ingredientes,
+  categorias,
 }: {
   products: AdminProduct[];
   ingredientes: string[];
+  categorias: Categoria[];
 }) {
   const [query, setQuery] = useState("");
   const [cat, setCat] = useState("");
@@ -186,6 +182,7 @@ export default function CardapioAdmin({
   const [ingredientesDe, setIngredientesDe] = useState<AdminProduct | null>(null);
   const [nutricaoDe, setNutricaoDe] = useState<AdminProduct | null>(null);
   const [novo, setNovo] = useState(false);
+  const [gerirCategorias, setGerirCategorias] = useState(false);
 
   const filtered = useMemo(() => {
     return products.filter((p) => {
@@ -206,7 +203,7 @@ export default function CardapioAdmin({
         <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Busque pelo nome" className={`${sel} flex-1`} />
         <select value={cat} onChange={(e) => setCat(e.target.value)} className={sel}>
           <option value="">Filtrar categoria</option>
-          {CATEGORIAS.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+          {categorias.map((c) => <option key={c.slug} value={c.slug}>{c.nome}</option>)}
         </select>
         <select value={ativo} onChange={(e) => setAtivo(e.target.value)} className={sel}>
           <option value="">Ativos / Inativos</option>
@@ -218,6 +215,12 @@ export default function CardapioAdmin({
           <option value="true">Na semana</option>
           <option value="false">Fora da semana</option>
         </select>
+        <button
+          onClick={() => setGerirCategorias(true)}
+          className="rounded-full border border-forneria-red px-5 py-2 text-sm font-bold text-forneria-red"
+        >
+          Categorias
+        </button>
         <button onClick={() => setNovo(true)} className="rounded-full bg-forneria-red px-5 py-2 text-sm font-bold text-white">
           Adicionar +
         </button>
@@ -252,7 +255,7 @@ export default function CardapioAdmin({
                     onChange={(e) => start(() => setCategoria(p.id, e.target.value as ProductCategory))}
                     className="rounded border border-gray-300 px-2 py-1 text-sm"
                   >
-                    {CATEGORIAS.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+                    {categorias.map((c) => <option key={c.slug} value={c.slug}>{c.nome}</option>)}
                   </select>
                 </td>
                 <td className="p-3"><ImageCell product={p} campo="principal" url={p.imagem} /></td>
@@ -290,7 +293,10 @@ export default function CardapioAdmin({
       {nutricaoDe && (
         <NutricaoModal product={nutricaoDe} onClose={() => setNutricaoDe(null)} />
       )}
-      {novo && <NovoModal onClose={() => setNovo(false)} />}
+      {novo && <NovoModal categorias={categorias} onClose={() => setNovo(false)} />}
+      {gerirCategorias && (
+        <CategoriasModal categorias={categorias} products={products} onClose={() => setGerirCategorias(false)} />
+      )}
     </div>
   );
 }
@@ -504,7 +510,113 @@ function NutricaoModal({ product, onClose }: { product: AdminProduct; onClose: (
   );
 }
 
-function NovoModal({ onClose }: { onClose: () => void }) {
+function CategoriasModal({
+  categorias,
+  products,
+  onClose,
+}: {
+  categorias: Categoria[];
+  products: AdminProduct[];
+  onClose: () => void;
+}) {
+  const [novo, setNovo] = useState("");
+  const [editando, setEditando] = useState<{ slug: string; nome: string } | null>(null);
+  const [erro, setErro] = useState("");
+  const [pending, start] = useTransition();
+
+  function run(action: () => Promise<{ ok: boolean; message: string }>, onOk?: () => void) {
+    setErro("");
+    start(async () => {
+      const r = await action();
+      if (r.ok) onOk?.();
+      else setErro(r.message);
+    });
+  }
+
+  function criar() {
+    if (!novo.trim() || pending) return;
+    run(() => createCategoria(novo), () => setNovo(""));
+  }
+
+  function salvarNome() {
+    if (!editando || pending) return;
+    run(() => renameCategoria(editando.slug, editando.nome), () => setEditando(null));
+  }
+
+  return (
+    <Modal title="Categorias" onClose={onClose}>
+      <label className="mb-1 block text-sm font-medium text-forneria-black/70">Criar nova categoria</label>
+      <div className="flex gap-2">
+        <input
+          value={novo}
+          onChange={(e) => setNovo(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); criar(); } }}
+          placeholder="Nome da categoria"
+          className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+        />
+        <button
+          type="button"
+          onClick={criar}
+          disabled={pending || !novo.trim()}
+          className="shrink-0 rounded-md bg-forneria-red px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
+        >
+          {pending ? "..." : "Criar +"}
+        </button>
+      </div>
+      {erro && <p className="mt-2 text-sm text-forneria-red">{erro}</p>}
+      <p className="mt-1 text-xs text-forneria-black/50">
+        A categoria aparece no filtro do site quando tiver ao menos um produto ativo.
+      </p>
+
+      <ul className="mt-4 space-y-1">
+        {categorias.map((c) => {
+          const total = products.filter((p) => p.categoria === c.slug).length;
+          const emEdicao = editando?.slug === c.slug;
+          return (
+            <li key={c.slug} className="flex items-center justify-between gap-3 rounded-md border border-gray-200 px-3 py-2 text-sm">
+              {emEdicao ? (
+                <input
+                  autoFocus
+                  value={editando.nome}
+                  onChange={(e) => setEditando({ slug: c.slug, nome: e.target.value })}
+                  onKeyDown={(e) => { if (e.key === "Enter") salvarNome(); }}
+                  className="w-full rounded border border-forneria-red px-2 py-1 outline-none"
+                />
+              ) : (
+                <span>
+                  {c.nome} <span className="text-xs text-forneria-black/50">· {total} produto(s)</span>
+                </span>
+              )}
+              <span className="flex shrink-0 gap-3">
+                {emEdicao ? (
+                  <>
+                    <button type="button" onClick={salvarNome} className="text-forneria-red">Salvar</button>
+                    <button type="button" onClick={() => setEditando(null)} className="text-gray-400">Cancelar</button>
+                  </>
+                ) : (
+                  <>
+                    <button type="button" onClick={() => setEditando({ slug: c.slug, nome: c.nome })} className="text-forneria-red">Renomear</button>
+                    <button
+                      type="button"
+                      disabled={pending || total > 0}
+                      title={total > 0 ? "Mova os produtos antes de excluir" : "Excluir"}
+                      onClick={() => { if (confirm(`Excluir a categoria "${c.nome}"?`)) run(() => deleteCategoria(c.slug)); }}
+                      className="text-gray-400 hover:text-forneria-red disabled:cursor-not-allowed disabled:opacity-30"
+                    >
+                      Excluir
+                    </button>
+                  </>
+                )}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </Modal>
+  );
+}
+
+function NovoModal({ categorias, onClose }: { categorias: Categoria[]; onClose: () => void }) {
   const [, start] = useTransition();
   return (
     <Modal title="Novo produto" onClose={onClose}>
@@ -513,8 +625,12 @@ function NovoModal({ onClose }: { onClose: () => void }) {
         className="space-y-3"
       >
         <input name="nome" required placeholder="Nome do produto" className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm" />
-        <select name="categoria" defaultValue="pizza-salgada" className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm">
-          {CATEGORIAS.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+        <select
+          name="categoria"
+          defaultValue={categorias.find((c) => c.slug === "pizza-salgada")?.slug ?? categorias[0]?.slug}
+          className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+        >
+          {categorias.map((c) => <option key={c.slug} value={c.slug}>{c.nome}</option>)}
         </select>
         <div className="flex justify-end">
           <button type="submit" className="rounded-md bg-forneria-red px-6 py-2 font-bold text-white">Criar</button>

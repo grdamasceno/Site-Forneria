@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import HeroBanner from "@/components/HeroBanner";
 import CardapioClient, { type CardapioFilter } from "@/components/CardapioClient";
-import { getProducts } from "@/lib/queries";
-import { absoluteImageUrl, productSlug, SITE_URL, type Product, type ProductCategory } from "@/lib/data";
+import { getCategorias, getProducts } from "@/lib/queries";
+import { absoluteImageUrl, productSlug, SITE_URL, type Categoria, type Product } from "@/lib/data";
 
 export const metadata: Metadata = {
   title: "Cardápio — Forneria Original",
@@ -13,29 +13,14 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-const FILTERS: { key: ProductCategory | "todos"; label: string }[] = [
-  { key: "todos", label: "Todos" },
-  { key: "vegana", label: "Vegana" },
-  { key: "pizza-doce", label: "Pizza Doce" },
-  { key: "pizza-salgada", label: "Pizza Salgada" },
-  { key: "fornerito", label: "Fornerito" },
-];
-
-const SECTION_LABEL: Record<ProductCategory, string> = {
-  vegana: "Vegana",
-  "pizza-doce": "Pizza Doce",
-  "pizza-salgada": "Pizza Salgada",
-  fornerito: "Fornerito",
-};
-
-function menuSchema(products: Product[]) {
-  const sections = (Object.keys(SECTION_LABEL) as ProductCategory[])
-    .map((category) => {
+function menuSchema(products: Product[], categorias: Categoria[]) {
+  const sections = categorias
+    .map(({ slug: category, nome }) => {
       const items = products.filter((p) => p.category === category);
       if (items.length === 0) return null;
       return {
         "@type": "MenuSection",
-        name: SECTION_LABEL[category],
+        name: nome,
         hasMenuItem: items.map((p) => ({
           "@type": "MenuItem",
           name: p.name,
@@ -57,21 +42,25 @@ function menuSchema(products: Product[]) {
 }
 
 export default async function CardapioPage() {
-  const products = await getProducts();
+  const [products, categorias] = await Promise.all([getProducts(), getCategorias()]);
 
-  const categoryFilters: CardapioFilter[] = FILTERS.map((f) => ({
-    ...f,
-    count:
-      f.key === "todos"
-        ? products.length
-        : products.filter((p) => p.category === f.key).length,
-  }));
+  // Categorias sem produto ativo não aparecem no filtro.
+  const categoryFilters: CardapioFilter[] = [
+    { key: "todos", label: "Todos", count: products.length },
+    ...categorias
+      .map((c) => ({
+        key: c.slug,
+        label: c.nome,
+        count: products.filter((p) => p.category === c.slug).length,
+      }))
+      .filter((f) => f.count > 0),
+  ];
 
   return (
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(menuSchema(products)) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(menuSchema(products, categorias)) }}
       />
 
       <HeroBanner title="Cardápio" />

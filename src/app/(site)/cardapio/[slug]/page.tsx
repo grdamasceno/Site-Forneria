@@ -2,30 +2,34 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { SITE_URL, type ProductCategory } from "@/lib/data";
-import { getProductBySlug } from "@/lib/queries";
+import { SITE_URL } from "@/lib/data";
+import { getCategorias, getProductBySlug } from "@/lib/queries";
 import NutritionTables from "@/components/NutritionTables";
 
 type Params = { params: Promise<{ slug: string }> };
 
 export const dynamic = "force-dynamic";
 
-const CATEGORY_LABEL: Record<ProductCategory, string> = {
-  vegana: "Vegana",
-  "pizza-doce": "Pizza Doce",
-  "pizza-salgada": "Pizza Salgada",
-  fornerito: "Fornerito",
-};
+// Categorias originais, exibidas como "Pizza". As criadas no admin podem não
+// ser pizza (ex.: bebidas), então usam o próprio nome.
+const CATEGORIAS_PIZZA = ["vegana", "pizza-doce", "pizza-salgada", "fornerito"];
+
+async function getCategoryLabel(slug: string) {
+  const categorias = await getCategorias();
+  return categorias.find((c) => c.slug === slug)?.nome ?? "Pizza";
+}
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug } = await params;
   const product = await getProductBySlug(slug);
   if (!product) return { title: "Produto não encontrado" };
 
-  const categoryLabel = CATEGORY_LABEL[product.category] ?? "Pizza";
+  const categoryLabel = await getCategoryLabel(product.category);
+  const isPizza = CATEGORIAS_PIZZA.includes(product.category);
+  const item = isPizza ? `a pizza ${categoryLabel.toLowerCase()} ${product.name}` : product.name;
   const description = product.ingredients
-    ? `${product.name}: ${product.ingredients}. Peça a pizza ${categoryLabel.toLowerCase()} ${product.name} pelo delivery da Forneria Original.`
-    : `Peça a pizza ${product.name} pelo delivery da Forneria Original — muito recheio e ingredientes selecionados.`;
+    ? `${product.name}: ${product.ingredients}. Peça ${item} pelo delivery da Forneria Original.`
+    : `Peça ${isPizza ? "a pizza " : ""}${product.name} pelo delivery da Forneria Original — muito recheio e ingredientes selecionados.`;
 
   return {
     title: `${product.name} — Forneria Original`,
@@ -40,7 +44,8 @@ export default async function ProductPage({ params }: Params) {
   const product = await getProductBySlug(slug);
   if (!product) notFound();
 
-  const categoryLabel = CATEGORY_LABEL[product.category] ?? "Pizza";
+  const categoryLabel = await getCategoryLabel(product.category);
+  const isPizza = CATEGORIAS_PIZZA.includes(product.category);
   const nutritionList = product.nutritionList ?? [];
 
   const breadcrumbSchema = {
@@ -74,7 +79,7 @@ export default async function ProductPage({ params }: Params) {
         <div className="container-fc relative flex min-h-[420px] flex-col justify-center py-12 md:min-h-[680px]">
           <div className="max-w-xl text-white">
             <span className="inline-block text-2xl font-bold uppercase tracking-wide md:text-3xl">
-              Pizza
+              {isPizza ? "Pizza" : categoryLabel}
             </span>
             <span className="mt-1 block h-1.5 w-20 bg-forneria-red" />
 
