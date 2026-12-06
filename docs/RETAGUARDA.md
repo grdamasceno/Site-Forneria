@@ -73,6 +73,7 @@ Cabeçalho vermelho fixo com os atalhos (componente `AdminNav`):
 | **Unidades** | `/admin/unidades` | Lojas/franquias e endereços |
 | **Novidades** | `/admin/novidades` | Posts do blog |
 | **Páginas** | `/admin/paginas` | Banners/carrosséis das páginas |
+| **Arquivos** | `/admin/arquivos` | PDFs com link fixo para divulgação |
 | **Usuários** | `/admin/usuarios` | Logins de acesso ao painel (somente super admin) |
 
 ---
@@ -157,6 +158,19 @@ Banners e carrosséis por página (tabela `banners`, bucket `banners`):
 - Excluir banner.
 - O carrossel principal da home roda automaticamente quando há mais de um banner
   ativo.
+
+### Arquivos (`/admin/arquivos`)
+
+PDFs com link fixo (tabela `arquivos`, bucket `arquivos`). Requer a migração
+`0007_arquivos.sql`, que cria a tabela, o bucket e as permissões.
+
+- **Adicionar** — título, slug e PDF (até 20 MB). O envio vai direto do
+  navegador para o Storage.
+- **Copiar link** — copia o endereço `/arquivos/<slug>`, que redireciona para a
+  versão atual.
+- **Substituir** — troca o PDF mantendo o mesmo link; o arquivo antigo é apagado.
+- **Excluir** — apaga o PDF e o registro; o link deixa de funcionar.
+- O bucket é **público**: não use para documentos sigilosos.
 
 ### 4.7 Usuários (`/admin/usuarios`) — somente super admin
 

@@ -12,6 +12,7 @@ const items = [
   { label: "Links Delivery", href: "/admin/links-delivery" },
   { label: "Novidades", href: "/admin/novidades" },
   { label: "Páginas", href: "/admin/paginas" },
+  { label: "Arquivos", href: "/admin/arquivos" },
   { label: "Usuários", href: "/admin/usuarios" },
 ];
 
