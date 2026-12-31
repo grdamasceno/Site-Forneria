@@ -1,10 +1,28 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { MAINTENANCE_ON } from "@/lib/maintenance";
 
 // Protects /admin routes. Resilient: if Supabase env is unavailable in the
 // Edge runtime, it skips the check (the /admin layout still gates server-side)
 // instead of crashing with MIDDLEWARE_INVOCATION_FAILED.
 export async function middleware(request: NextRequest) {
+  const { pathname: path } = request.nextUrl;
+  const isAdmin = path === "/admin" || path.startsWith("/admin/");
+
+  // Modo manutenção: todo o site público vira a página estática /manutencao
+  // (503 = indisponibilidade temporária, não prejudica o SEO). Nada do banco
+  // é lido nem servido. O /admin segue acessível para a equipe.
+  if (!isAdmin) {
+    if (!MAINTENANCE_ON || path === "/manutencao") return NextResponse.next();
+    const target = request.nextUrl.clone();
+    target.pathname = "/manutencao";
+    target.search = "";
+    return NextResponse.rewrite(target, {
+      status: 503,
+      headers: { "Retry-After": "3600", "Cache-Control": "no-store" },
+    });
+  }
+
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) {
@@ -52,5 +70,6 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*"],
+  // Tudo, menos assets estáticos (necessários para a página de manutenção).
+  matcher: ["/((?!_next/static|_next/image|img/|favicon.ico).*)"],
 };
