@@ -14,6 +14,7 @@ const items = [
   { label: "Páginas", href: "/admin/paginas" },
   { label: "Arquivos", href: "/admin/arquivos" },
   { label: "Usuários", href: "/admin/usuarios" },
+  { label: "Auditoria", href: "/admin/auditoria" },
 ];
 
 export default function AdminNav({ userName }: { userName: string }) {

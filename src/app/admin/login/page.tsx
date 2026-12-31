@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
+import { registrarLogin } from "./actions";
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -46,6 +47,7 @@ export default function AdminLoginPage() {
       setLoading(false);
       return;
     }
+    await registrarLogin().catch(() => {});
     router.push("/admin");
     router.refresh();
   }
@@ -62,6 +64,7 @@ export default function AdminLoginPage() {
       setLoading(false);
       return;
     }
+    await registrarLogin().catch(() => {});
     router.push("/admin");
     router.refresh();
   }
