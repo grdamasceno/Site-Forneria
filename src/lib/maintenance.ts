@@ -7,4 +7,4 @@
  *
  * Para ligar/desligar: troque o valor abaixo e faça o deploy.
  */
-export const MAINTENANCE_ON = true;
+export const MAINTENANCE_ON = false;
