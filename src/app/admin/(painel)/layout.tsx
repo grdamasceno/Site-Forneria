@@ -9,6 +9,10 @@ export default async function PainelLayout({
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/admin/login");
 
+  // Quem ativou o 2FA só entra com a sessão já validada pelo código.
+  const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2") redirect("/admin/login");
+
   const userName = (user.email ?? "Admin").split("@")[0];
 
   return (

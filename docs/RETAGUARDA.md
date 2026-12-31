@@ -178,6 +178,13 @@ Gestão dos logins do painel (Supabase Auth, via `service_role`):
 
 - **Criar usuário** — e-mail + senha (mínimo 6 caracteres); já criado confirmado.
 - **Excluir usuário**.
+- **Gerar nova senha** — cria uma senha aleatória, mostrada uma única vez para
+  ser repassada à pessoa. A conta principal só é alterada por ela mesma.
+- **Verificação em duas etapas (2FA)** — cada pessoa ativa na própria conta
+  (bloco no topo da tela) com um app autenticador. Depois de ativa, o login pede
+  o código e o banco só aceita gravações de sessões com o código validado
+  (migração `0008_mfa.sql`). Quem perdeu o celular tem o 2FA removido por outro
+  usuário na coluna **2FA** → *remover*.
 - Veja a ressalva de permissão de escrita na [§2](#2-segurança-e-permissões).
 
 ---

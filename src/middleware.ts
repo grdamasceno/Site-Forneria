@@ -56,10 +56,23 @@ export async function middleware(request: NextRequest) {
       redirectUrl.pathname = "/admin/login";
       return NextResponse.redirect(redirectUrl);
     }
-    if (user && isLogin) {
-      const redirectUrl = request.nextUrl.clone();
-      redirectUrl.pathname = "/admin";
-      return NextResponse.redirect(redirectUrl);
+
+    if (user) {
+      // Senha correta mas código do 2FA ainda não informado (aal1 -> aal2):
+      // só a tela de login fica acessível.
+      const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      const faltaCodigo = aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2";
+
+      if (faltaCodigo && !isLogin) {
+        const redirectUrl = request.nextUrl.clone();
+        redirectUrl.pathname = "/admin/login";
+        return NextResponse.redirect(redirectUrl);
+      }
+      if (!faltaCodigo && isLogin) {
+        const redirectUrl = request.nextUrl.clone();
+        redirectUrl.pathname = "/admin";
+        return NextResponse.redirect(redirectUrl);
+      }
     }
   } catch {
     // Never break the app from middleware — the admin layout enforces auth.
