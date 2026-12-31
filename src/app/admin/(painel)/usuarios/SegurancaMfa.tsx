@@ -43,7 +43,11 @@ export default function SegurancaMfa() {
     for (const f of lista?.all ?? []) {
       if (f.status === "unverified") await mfa.unenroll({ factorId: f.id });
     }
-    const { data, error } = await mfa.enroll({ factorType: "totp", friendlyName: "App autenticador" });
+    const { data, error } = await mfa.enroll({
+      factorType: "totp",
+      friendlyName: "App autenticador",
+      issuer: "Forneria Admin", // nome que aparece no app autenticador
+    });
     setOcupado(false);
     if (error || !data) {
       setErro(error?.message ?? "Não foi possível iniciar a ativação.");
