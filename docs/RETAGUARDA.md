@@ -176,7 +176,7 @@ PDFs com link fixo (tabela `arquivos`, bucket `arquivos`). Requer a migração
 
 Gestão dos logins do painel (Supabase Auth, via `service_role`):
 
-- **Criar usuário** — e-mail + senha (mínimo 6 caracteres); já criado confirmado.
+- **Criar usuário** — e-mail + senha (mínimo 10 caracteres); já criado confirmado.
 - **Excluir usuário**.
 - Veja a ressalva de permissão de escrita na [§2](#2-segurança-e-permissões).
 

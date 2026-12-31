@@ -4,6 +4,7 @@ import { supabase } from "@/lib/supabase/client";
 import { FRANQUIA_URL, unitSlug, type Product, type Unit, type Post, type Brand, type Banner, type ProductCategory, type DeliveryLink, type Categoria, CATEGORIAS_PADRAO } from "@/lib/data";
 import { ingredientesDisponiveis } from "@/lib/ingredientes";
 import { ptDateToIso } from "@/lib/dates";
+import { safeHref } from "@/lib/sanitize";
 
 /**
  * URL do "Seja um franqueado", vinda da tabela `configuracoes` (chave
@@ -18,7 +19,7 @@ export const getFranquiaUrl = unstable_cache(
       .select("valor")
       .eq("chave", "franquia_url")
       .maybeSingle();
-    return data?.valor || FRANQUIA_URL;
+    return safeHref(data?.valor) || FRANQUIA_URL;
   },
   ["franquia-url"],
   { tags: ["franquia-url"], revalidate: 3600 },
@@ -302,6 +303,6 @@ export async function getBanners(): Promise<Banner[]> {
     imageMobile: r.imagem_mobile ?? undefined,
     imageMobileWidth: 700,
     imageMobileHeight: 1300,
-    href: r.href ?? undefined,
+    href: safeHref(r.href),
   }));
 }

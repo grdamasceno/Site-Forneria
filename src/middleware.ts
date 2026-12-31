@@ -56,7 +56,8 @@ export async function middleware(request: NextRequest) {
       redirectUrl.pathname = "/admin/login";
       return NextResponse.redirect(redirectUrl);
     }
-    if (user && isLogin) {
+    // "?erro=" = logado mas fora da lista de admins: deixa ver o login (evita loop).
+    if (user && isLogin && !request.nextUrl.searchParams.has("erro")) {
       const redirectUrl = request.nextUrl.clone();
       redirectUrl.pathname = "/admin";
       return NextResponse.redirect(redirectUrl);

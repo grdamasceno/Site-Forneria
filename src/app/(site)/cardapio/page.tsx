@@ -1,3 +1,4 @@
+import { jsonLd } from "@/lib/sanitize";
 import type { Metadata } from "next";
 import HeroBanner from "@/components/HeroBanner";
 import CardapioClient, { type CardapioFilter } from "@/components/CardapioClient";
@@ -60,7 +61,7 @@ export default async function CardapioPage() {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(menuSchema(products, categorias)) }}
+        dangerouslySetInnerHTML={{ __html: jsonLd(menuSchema(products, categorias)) }}
       />
 
       <HeroBanner title="Cardápio" />

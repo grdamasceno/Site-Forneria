@@ -1,5 +1,7 @@
 import UsuariosAdmin, { type AdminUser } from "./UsuariosAdmin";
+import { redirect } from "next/navigation";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { getAdminUser } from "@/lib/supabase/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -7,6 +9,7 @@ export const dynamic = "force-dynamic";
 const SUPER_ADMIN = "thais@onchannel.io";
 
 export default async function AdminUsuariosPage() {
+  if (!(await getAdminUser())) redirect("/admin/login?erro=sem-acesso");
   const { data } = await supabaseAdmin.auth.admin.listUsers();
   const users: AdminUser[] = (data?.users ?? []).map((u) => ({
     id: u.id,

@@ -1,3 +1,4 @@
+import { jsonLd } from "@/lib/sanitize";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -62,7 +63,7 @@ export default async function ProductPage({ params }: Params) {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+        dangerouslySetInnerHTML={{ __html: jsonLd(breadcrumbSchema) }}
       />
 
       {/* Banner with the floating pizza */}

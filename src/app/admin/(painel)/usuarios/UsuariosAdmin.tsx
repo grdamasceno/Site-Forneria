@@ -65,8 +65,8 @@ export default function UsuariosAdmin({ users, superAdmin }: { users: AdminUser[
               <input name="email" type="email" required className={inputCls} />
             </label>
             <label className="block text-sm">
-              <span className="mb-1 block text-forneria-black/70">Senha (mín. 6 caracteres)</span>
-              <input name="password" type="text" required minLength={6} className={inputCls} />
+              <span className="mb-1 block text-forneria-black/70">Senha (mín. 10 caracteres)</span>
+              <input name="password" type="text" required minLength={10} className={inputCls} />
             </label>
             <div className="flex justify-end">
               <button type="submit" className="rounded-md bg-forneria-red px-6 py-2 font-bold text-white">Criar</button>

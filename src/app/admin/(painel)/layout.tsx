@@ -1,13 +1,13 @@
 import { redirect } from "next/navigation";
 import AdminNav from "@/components/admin/AdminNav";
-import { createServerSupabase } from "@/lib/supabase/server";
+import { getAdminUser } from "@/lib/supabase/auth";
 
 export default async function PainelLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const supabase = await createServerSupabase();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/admin/login");
+  // Precisa estar na lista fechada de admins — só estar logado não basta.
+  const user = await getAdminUser();
+  if (!user) redirect("/admin/login?erro=sem-acesso");
 
   const userName = (user.email ?? "Admin").split("@")[0];
 

@@ -6,6 +6,7 @@ import HeroBanner from "@/components/HeroBanner";
 import { absoluteImageUrl, SITE_URL } from "@/lib/data";
 import { getPostBySlug, getPosts } from "@/lib/queries";
 import { ptDateToIso } from "@/lib/dates";
+import { jsonLd, sanitizeRichText } from "@/lib/sanitize";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -74,11 +75,11 @@ export default async function PostPage({ params }: Params) {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(articleSchema) }}
+        dangerouslySetInnerHTML={{ __html: jsonLd(articleSchema) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+        dangerouslySetInnerHTML={{ __html: jsonLd(breadcrumbSchema) }}
       />
 
       <HeroBanner title="Novidades" />
@@ -111,7 +112,7 @@ export default async function PostPage({ params }: Params) {
             {isHtml ? (
               <div
                 className="richtext mt-5 text-base leading-relaxed text-forneria-black/80"
-                dangerouslySetInnerHTML={{ __html: content }}
+                dangerouslySetInnerHTML={{ __html: sanitizeRichText(content) }}
               />
             ) : (
               <div className="mt-5 space-y-4 text-base leading-relaxed text-forneria-black/80">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
 
@@ -10,6 +10,15 @@ export default function AdminLoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  // Logado, mas fora da lista de administradores: encerra a sessão e avisa.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("erro") !== "sem-acesso") return;
+    createBrowserSupabase().auth.signOut().finally(() => {
+      setError("Este usuário não tem acesso ao painel.");
+      window.history.replaceState(null, "", "/admin/login");
+    });
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();

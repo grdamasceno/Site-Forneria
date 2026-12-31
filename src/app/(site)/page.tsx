@@ -1,3 +1,4 @@
+import { jsonLd } from "@/lib/sanitize";
 import Link from "next/link";
 import Carousel from "@/components/Carousel";
 import BrandsCarousel from "@/components/BrandsCarousel";
@@ -38,7 +39,7 @@ export default async function HomePage() {
 
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }}
+        dangerouslySetInnerHTML={{ __html: jsonLd(organizationSchema) }}
       />
 
       <Carousel banners={banners} />

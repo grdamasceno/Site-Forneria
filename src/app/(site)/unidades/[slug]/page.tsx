@@ -1,3 +1,4 @@
+import { jsonLd } from "@/lib/sanitize";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -80,11 +81,11 @@ export default async function UnidadePage({ params }: Params) {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(restaurantSchema) }}
+        dangerouslySetInnerHTML={{ __html: jsonLd(restaurantSchema) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+        dangerouslySetInnerHTML={{ __html: jsonLd(breadcrumbSchema) }}
       />
 
       {/* Hero using the unit's own facade photo */}

@@ -1,3 +1,4 @@
+import { jsonLd } from "@/lib/sanitize";
 import type { Metadata } from "next";
 import HeroBanner from "@/components/HeroBanner";
 import Accordion, { type AccordionItem } from "@/components/Accordion";
@@ -76,7 +77,7 @@ export default function DuvidasFrequentesPage() {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
+        dangerouslySetInnerHTML={{ __html: jsonLd(faqSchema) }}
       />
 
       <HeroBanner title="Dúvidas Frequentes" />

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { slugify } from "@/lib/data";
+import { sanitizeRichText } from "@/lib/sanitize";
 
 function refresh() {
   revalidatePath("/admin/novidades");
@@ -30,7 +31,7 @@ export async function savePost(formData: FormData) {
     titulo,
     data: v("data") || null,
     resumo: v("resumo") || null,
-    conteudo: v("conteudo") || null,
+    conteudo: sanitizeRichText(v("conteudo")) || null,
   };
   const sb = await createServerSupabase();
   if (id) {
